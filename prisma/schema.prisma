@@ -23,9 +23,9 @@ model Company {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
-  sites  Site[]
-  staff  Staff[]
-  items  Item[]
+  sites Site[]
+  staff Staff[]
+  items Item[]
 }
 
 model Site {
@@ -36,11 +36,12 @@ model Site {
   companyId String
   createdAt DateTime @default(now())
 
-  company    Company    @relation(fields: [companyId], references: [id])
+  company    Company     @relation(fields: [companyId], references: [id])
   locations  Location[]
   staffSites StaffSite[]
 
-  stockCounts StockCount[]  // ADD THIS LINE
+  stockCounts StockCount[]
+  movements   Movement[]
 
   @@unique([companyId, code])
   @@unique([id, companyId])
@@ -72,6 +73,7 @@ model Staff {
 
   company    Company     @relation(fields: [companyId], references: [id])
   staffSites StaffSite[]
+
   @@unique([id, companyId])
 }
 
@@ -85,30 +87,31 @@ model StaffSite {
   site  Site  @relation(fields: [siteId, companyId], references: [id, companyId])
 
   @@unique([staffId, siteId])
-  
 }
+
 model Item {
-  id            String   @id @default(uuid())
-  code          String
-  name          String
-  genericName   String?
-  manufacturer  String?
-  form          String?
-  strength      String?
-  hsnCode       String?
-  isActive      Boolean  @default(true)
-  isDiscontinued Boolean @default(false)
-  companyId     String
-  createdAt     DateTime @default(now())
-  updatedAt     DateTime @updatedAt
+  id             String   @id @default(uuid())
+  code           String
+  name           String
+  genericName    String?
+  manufacturer   String?
+  form           String?
+  strength       String?
+  hsnCode        String?
+  isActive       Boolean  @default(true)
+  isDiscontinued Boolean  @default(false)
+  companyId      String
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
 
-  company  Company       @relation(fields: [companyId], references: [id])
-  variants ItemVariant[]
-
-  stockCounts StockCount[]  // ADD THIS LINE
+  company     Company       @relation(fields: [companyId], references: [id])
+  variants    ItemVariant[]
+  stockCounts StockCount[]
+  movements   Movement[]
 
   @@unique([companyId, code])
 }
+
 model ItemVariant {
   id        String   @id @default(uuid())
   pack      String
@@ -118,6 +121,7 @@ model ItemVariant {
 
   item Item @relation(fields: [itemId], references: [id])
 }
+
 enum CountStatus {
   NO_DIFFERENCE
   PENDING
@@ -129,16 +133,12 @@ model StockCount {
   id              String      @id @default(uuid())
   itemId          String
   siteId          String
-
   countedQuantity Int
   systemQuantity  Int
   difference      Int
-
   status          CountStatus @default(PENDING)
-
   countedById     String
   approvedById    String?
-
   countedAt       DateTime    @default(now())
   approvedAt      DateTime?
   approvalNote    String?
@@ -148,4 +148,19 @@ model StockCount {
 
   @@index([itemId, siteId])
   @@index([status, countedAt])
+}
+
+model Movement {
+  id        String   @id @default(uuid())
+  itemId    String
+  siteId    String
+  quantity  Int
+  actor     String
+  createdAt DateTime @default(now()) @map("created_at")
+
+  item Item @relation(fields: [itemId], references: [id])
+  site Site @relation(fields: [siteId], references: [id])
+
+  @@index([itemId, siteId])
+  @@map("movements")
 }
