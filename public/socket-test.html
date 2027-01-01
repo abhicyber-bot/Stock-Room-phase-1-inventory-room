@@ -1,0 +1,79 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Stock Room - Live Updates Test</title>
+    <script src="/socket.io/socket.io.js"></script>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 750px;
+            margin: 40px auto;
+            padding: 20px;
+        }
+        button {
+            padding: 12px 20px;
+            cursor: pointer;
+        }
+        #status { font-weight: bold; }
+        #events {
+            margin-top: 20px;
+            padding: 15px;
+            background: #f1f1f1;
+            min-height: 120px;
+            overflow-wrap: anywhere;
+        }
+    </style>
+</head>
+<body>
+    <h1>Stock Room Live Updates</h1>
+
+    <p>Connection: <span id="status">Connecting...</span></p>
+
+    <button id="send">Broadcast Test Event</button>
+
+    <h3>Received Events</h3>
+    <div id="events">Waiting for events...</div>
+
+    <script>
+        const socket = io();
+        const status = document.getElementById("status");
+        const events = document.getElementById("events");
+
+        socket.on("connect", () => {
+            status.textContent = "Connected";
+            status.style.color = "green";
+        });
+
+        socket.on("disconnect", () => {
+            status.textContent = "Disconnected";
+            status.style.color = "red";
+        });
+
+        socket.on("connection-status", (data) => {
+            events.innerHTML += `<p>${data.message}</p>`;
+        });
+
+        socket.on("stock-test-update", (data) => {
+            const entry = document.createElement("p");
+            entry.textContent =
+                `${data.message} | ${data.timestamp}`;
+            events.prepend(entry);
+        });
+
+        document.getElementById("send").addEventListener("click", async () => {
+            try {
+                const response = await fetch("/test-event", {
+                    method: "POST"
+                });
+
+                const result = await response.json();
+                console.log(result);
+            } catch (error) {
+                console.error("Could not send event:", error);
+            }
+        });
+    </script>
+</body>
+</html>
